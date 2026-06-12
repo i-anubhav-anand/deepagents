@@ -635,6 +635,10 @@ class FilesystemBackend(BackendProtocol):
         for fpath, file_matches in by_path.items():
             try:
                 resolved = self._resolve_path(fpath)
+                # Respect the same size guard as the Python-fallback search so
+                # context attachment cannot read unbounded files into memory.
+                if resolved.stat().st_size > self.max_file_size_bytes:
+                    continue
                 lines = resolved.read_text(encoding="utf-8", errors="replace").split("\n")
             except (OSError, ValueError, RuntimeError):
                 continue

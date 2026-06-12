@@ -93,3 +93,14 @@ def test_format_grep_matches_without_context_unchanged() -> None:
     assert matches is not None
     assert format_grep_matches(matches, "content") == "/notes.txt:\n  3: target line"
     assert format_grep_matches(matches, "files_with_matches") == "/notes.txt"
+
+
+def test_context_skips_files_over_size_limit(tmp_path: Path) -> None:
+    """Context attachment honors max_file_size_bytes (matches still returned)."""
+    (tmp_path / "code.py").write_text(FILE_CONTENT)
+    be = FilesystemBackend(root_dir=str(tmp_path), virtual_mode=True)
+    be.max_file_size_bytes = 5  # below the file size
+    matches = [{"path": "/code.py", "line": 3, "text": "target line"}]
+    be._attach_context(matches, 1)
+    assert "context_before" not in matches[0]
+    assert "context_after" not in matches[0]
